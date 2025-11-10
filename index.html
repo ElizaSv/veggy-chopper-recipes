@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chopper's Companion Recipes</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        .modal-overlay {
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-content {
+            transition: all 0.3s ease;
+        }
+
+        .filter-btn {
+            transition: all 0.2s ease;
+        }
+
+        .filter-btn.active {
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+
+<body class="bg-neutral-50 font-sans text-zinc-800">
+    <!-- Chosen Palette: Warm Neutrals -->
+    <!-- Application Structure Plan: The application uses a filterable grid-to-modal structure. The main page features filter buttons (All, Salads, Salsas & Dips, Hot Dishes) and a responsive grid of recipe cards. This design allows for easy browsing and exploration. Clicking a filter button instantly re-renders the grid with relevant recipes using JavaScript. Clicking a recipe card opens a modal dialog with the full recipe details (ingredients, instructions, and the specific chopper blade to use). This SPA approach was chosen for its speed and user-friendliness, allowing users to find a recipe and view its details without leaving the page or waiting for a reload. -->
+    <!-- Visualization & Content Choices: Report Info: 10 recipes optimized for a vegetable chopper. Goal: Allow users to easily find, filter, and read recipes. Viz/Presentation Method: 1. Filter buttons (HTML/Tailwind) for categorization. 2. A responsive card grid (HTML/Tailwind grid) to display all recipes. 3. A modal popup (HTML/Tailwind/JS) to show recipe details. Interaction: 1. Filter buttons use JS to hide/show recipe cards based on a 'data-category' attribute. 2. Recipe cards use JS 'click' event listeners to find recipe data (from a JS object) and populate/open the modal. 3. The modal's close button/overlay hides the modal. Justification: This interactive structure is far superior to a static list, as it empowers users to quickly find what they're looking for (e.g., "I only want a salad") and keeps the UI clean by hiding details until requested. Library/Method: Vanilla JavaScript for all interactions and state. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <div class="container mx-auto px-4 py-12 md:py-16">
+
+        <header class="text-center mb-10">
+            <h1 class="text-4xl md:text-5xl font-bold text-blue-800 mb-3">Chopper's Companion</h1>
+            <p class="text-lg text-zinc-700 max-w-3xl mx-auto">
+                Welcome! You've got the all-in-one chopper, and we've got the recipes. Here are 10 delicious dishes
+                designed to make the most of your new kitchen tool. Get ready to dice, slice, and spiralize your way to
+                an easy meal.
+            </p>
+        </header>
+
+        <nav class="flex flex-wrap justify-center gap-2 md:gap-4 mb-10" id="filter-buttons">
+            <button class="filter-btn active bg-blue-600 text-white shadow-md font-semibold py-2 px-5 rounded-full"
+                data-filter="all">All (10)</button>
+            <button
+                class="filter-btn bg-white text-blue-700 shadow-sm hover:shadow-md font-semibold py-2 px-5 rounded-full border border-blue-200"
+                data-filter="salad">Salads (4)</button>
+            <button
+                class="filter-btn bg-white text-blue-700 shadow-sm hover:shadow-md font-semibold py-2 px-5 rounded-full border border-blue-200"
+                data-filter="salsa">Salsas & Dips (2)</button>
+            <button
+                class="filter-btn bg-white text-blue-700 shadow-sm hover:shadow-md font-semibold py-2 px-5 rounded-full border border-blue-200"
+                data-filter="hot-dish">Hot Dishes (4)</button>
+        </nav>
+
+        <main id="recipe-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
+        </main>
+
+    </div>
+
+    <div id="modal-overlay" class="modal-overlay fixed inset-0 bg-black bg-opacity-60 hidden z-40"></div>
+
+    <div id="modal-content"
+        class="modal-content fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-white rounded-xl shadow-2xl z-50 w-11/12 max-w-3xl max-h-[90vh] overflow-y-auto hidden">
+        <button id="modal-close"
+            class="absolute top-4 right-4 text-3xl text-zinc-400 hover:text-zinc-600 z-10">&times;</button>
+        <div id="modal-body" class="p-6 md:p-10">
+        </div>
+    </div>
+
+    <script>
+        const recipesData = [
+            {
+                id: 'greek-salad',
+                title: 'Classic Greek Salad',
+                category: 'salad',
+                categoryLabel: 'Salad',
+                description: 'A refreshing and crunchy classic, perfectly diced.',
+                imagePlaceholder: 'Greek Salad',
+                chopperBlade: 'Large Dicing Blade (1/2")',
+                ingredients: [
+                    '1 English cucumber',
+                    '4 Roma tomatoes',
+                    '1 green bell pepper',
+                    '1 red bell pepper',
+                    '1/2 red onion',
+                    '1 cup Kalamata olives, pitted',
+                    '1 cup Feta cheese, cubed',
+                    '1/4 cup olive oil',
+                    '2 tbsp red wine vinegar',
+                    '1 tsp dried oregano',
+                    'Salt and pepper to taste'
+                ],
+                instructions: [
+                    'Use the dicing blade to chop the cucumber, tomatoes, bell peppers, and red onion. Place in a large bowl.',
+                    'Add the olives and feta cheese cubes.',
+                    'In a small bowl, whisk together the olive oil, red wine vinegar, oregano, salt, and pepper.',
+                    'Pour the dressing over the salad and toss gently to combine. Serve chilled.'
+                ]
+            },
+            {
+                id: 'pico-de-gallo',
+                title: 'Quick Pico de Gallo',
+                category: 'salsa',
+                categoryLabel: 'Salsa & Dip',
+                description: 'The perfect fresh dip for chips or topping for tacos.',
+                imagePlaceholder: 'Pico de Gallo',
+                chopperBlade: 'Small Dicing Blade (1/4")',
+                ingredients: [
+                    '5 Roma tomatoes',
+                    '1 large white onion',
+                    '2 jalapeños, seeds removed (optional)',
+                    '1/2 cup fresh cilantro, chopped',
+                    'Juice of 2 limes',
+                    '1/2 tsp salt'
+                ],
+                instructions: [
+                    'Use the small dicing blade to chop the tomatoes, onion, and jalapeños. Place in a medium bowl.',
+                    'Add the chopped cilantro, lime juice, and salt.',
+                    'Stir gently to combine all ingredients.',
+                    'Let it sit for at least 15 minutes for the flavors to meld. Serve with tortilla chips.'
+                ]
+            },
+            {
+                id: 'cowboy-caviar',
+                title: 'Cowboy Caviar Dip',
+                category: 'salsa',
+                categoryLabel: 'Salsa & Dip',
+                description: 'A hearty, colorful, and crowd-pleasing dip.',
+                imagePlaceholder: 'Cowboy Caviar',
+                chopperBlade: 'Small Dicing Blade (1/4")',
+                ingredients: [
+                    '1 red bell pepper',
+                    '1 green bell pepper',
+                    '1 orange bell pepper',
+                    '1 large red onion',
+                    '1 jalapeño (optional)',
+                    '1 can (15 oz) black beans, rinsed',
+                    '1 can (15 oz) black-eyed peas, rinsed',
+                    '1 can (15 oz) sweet corn, drained',
+                    '1/2 cup Italian dressing'
+                ],
+                instructions: [
+                    'Use the small dicing blade to chop the bell peppers, red onion, and jalapeño. Add to a large bowl.',
+                    'Add the rinsed black beans, black-eyed peas, and drained corn to the bowl.',
+                    'Pour the Italian dressing over the top and stir well to combine.',
+                    'Cover and refrigerate for at least 1 hour before serving with chips.'
+                ]
+            },
+            {
+                id: 'minestrone-soup',
+                title: 'Hearty Minestrone Soup',
+                category: 'hot-dish',
+                categoryLabel: 'Hot Dish',
+                description: 'A warm, comforting soup base made easy with diced veggies.',
+                imagePlaceholder: 'Minestrone Soup',
+                chopperBlade: 'Large Dicing Blade (1/2")',
+                ingredients: [
+                    '1 large onion',
+                    '2 carrots',
+                    '2 celery stalks',
+                    '1 zucchini',
+                    '1 yellow squash',
+                    '2 tbsp olive oil',
+                    '4 cloves garlic, minced',
+                    '1 can (28 oz) crushed tomatoes',
+                    '6 cups vegetable broth',
+                    '1 can (15 oz) kidney beans, rinsed',
+                    '1 can (15 oz) cannellini beans, rinsed',
+                    '1 tsp dried oregano',
+                    '1 tsp dried basil',
+                    '1 cup small pasta (like ditalini)',
+                    'Salt and pepper to taste'
+                ],
+                instructions: [
+                    'Use the large dicing blade to chop the onion, carrots, celery, zucchini, and yellow squash.',
+                    'In a large pot, heat olive oil over medium heat. Add the diced onion, carrots, and celery (the soffritto) and cook until softened (5-7 minutes).',
+                    'Add garlic and cook for 1 minute more.',
+                    'Add the crushed tomatoes, vegetable broth, rinsed beans, oregano, and basil. Bring to a boil, then simmer for 15 minutes.',
+                    'Add the diced zucchini, yellow squash, and pasta. Simmer for another 10-12 minutes, or until pasta is al dente.',
+                    'Season with salt and pepper to taste. Serve hot.'
+                ]
+            },
+            {
+                id: 'zucchini-noodles',
+                title: 'Zucchini Noodle "Pasta"',
+                category: 'hot-dish',
+                categoryLabel: 'Hot Dish',
+                description: 'A light, healthy, and low-carb alternative to pasta.',
+                imagePlaceholder: 'Zucchini Noodles',
+                chopperBlade: 'Spiralizer Blade',
+                ingredients: [
+                    '4 medium zucchini',
+                    '2 tbsp olive oil',
+                    '2 cloves garlic, minced',
+                    '1 pint cherry tomatoes, halved',
+                    '1/4 cup fresh basil, chopped',
+                    'Parmesan cheese for topping',
+                    'Salt and pepper'
+                ],
+                instructions: [
+                    'Use the spiralizer attachment to turn the zucchini into "zoodles". Pat them dry with a paper towel to remove excess moisture.',
+                    'In a large skillet, heat olive oil over medium heat. Add garlic and cook for 30 seconds until fragrant.',
+                    'Add the cherry tomatoes and cook for 3-5 minutes, until they start to soften and burst.',
+                    'Add the zucchini noodles to the skillet. Toss quickly for 2-3 minutes. Do not overcook or they will become watery.',
+                    'Remove from heat. Stir in the fresh basil, salt, and pepper.',
+                    'Serve immediately, topped with Parmesan cheese.'
+                ]
+            },
+            {
+                id: 'rainbow-salad',
+                title: 'Rainbow Chopped Salad',
+                category: 'salad',
+                categoryLabel: 'Salad',
+                description: 'A vibrant, crunchy salad with a simple lemon dressing.',
+                imagePlaceholder: 'Rainbow Salad',
+                chopperBlade: 'Large Dicing Blade (1/2")',
+                ingredients: [
+                    '1 head romaine lettuce, chopped',
+                    '1 red bell pepper',
+                    '1 yellow bell pepper',
+                    '1 English cucumber',
+                    '1/2 red onion',
+                    '2 large carrots',
+                    '1 cup cherry tomatoes, halved',
+                    'Dressing: 1/4 cup olive oil, juice of 1 lemon, 1 tsp honey, salt, pepper'
+                ],
+                instructions: [
+                    'Place the chopped romaine in a very large bowl.',
+                    'Use the large dicing blade to chop the red pepper, yellow pepper, cucumber, red onion, and carrots. Add them to the bowl.',
+                    'Add the halved cherry tomatoes.',
+                    'In a small jar, combine all dressing ingredients and shake well.',
+                    'Pour dressing over the salad, toss thoroughly, and serve.'
+                ]
+            },
+            {
+                id: 'veggie-stir-fry',
+                title: 'Quick Veggie Stir-Fry',
+                category: 'hot-dish',
+                categoryLabel: 'Hot Dish',
+                description: 'A fast and healthy weeknight dinner. Just add rice or noodles.',
+                imagePlaceholder: 'Veggie Stir-Fry',
+                chopperBlade: 'Slicing or Julienne Blade',
+                ingredients: [
+                    '1 broccoli head (use stems!)',
+                    '2 carrots',
+                    '1 red bell pepper',
+                    '1 large onion',
+                    '1 zucchini',
+                    '2 tbsp sesame oil',
+                    '1/4 cup soy sauce',
+                    '1 tbsp honey',
+                    '1 tsp grated ginger',
+                    '2 cloves garlic, minced'
+                ],
+                instructions: [
+                    'Use the slicing or julienne blade to chop the broccoli stems, carrots, bell pepper, onion, and zucchini.',
+                    'In a small bowl, whisk together soy sauce, honey, ginger, and garlic.',
+                    'Heat sesame oil in a large wok or skillet over high heat.',
+                    'Add the onions, carrots, and broccoli stems. Stir-fry for 3-4 minutes.',
+                    'Add the bell pepper and zucchini. Stir-fry for another 2-3 minutes until veggies are tender-crisp.',
+                    'Pour the sauce over the vegetables and toss to coat for 1 minute. Serve immediately.'
+                ]
+            },
+            {
+                id: 'cucumber-salad',
+                title: 'Creamy Cucumber Salad',
+                category: 'salad',
+                categoryLabel: 'Salad',
+                description: 'A cool, creamy side dish perfect for a summer BBQ.',
+                imagePlaceholder: 'Cucumber Salad',
+                chopperBlade: 'Slicing Blade (Thin)',
+                ingredients: [
+                    '2 large English cucumbers',
+                    '1 small red onion',
+                    '1 tsp salt',
+                    '1 cup sour cream (or plain Greek yogurt)',
+                    '2 tbsp white vinegar',
+                    '1 tbsp fresh dill, chopped (or 1 tsp dried)',
+                    '1/2 tsp sugar',
+                    'Black pepper to taste'
+                ],
+                instructions: [
+                    'Use the thinnest slicing blade to uniformly slice the cucumbers. Use the small dicing blade (or slice by hand) for the red onion.',
+                    'Place cucumber and onion in a colander. Sprinkle with salt and toss. Let sit for 30 minutes to draw out moisture.',
+                    'Pat the cucumbers and onions very dry with paper towels.',
+                    'In a medium bowl, whisk together the sour cream, vinegar, dill, sugar, and pepper.',
+                    'Add the dry cucumber and onion mixture to the bowl and stir gently to coat. Chill for at least 30 minutes before serving.'
+                ]
+            },
+            {
+                id: 'apple-walnut-salad',
+                title: 'Apple Walnut Salad',
+                category: 'salad',
+                categoryLabel: 'Salad',
+                description: 'A sweet and savory salad with a great crunch.',
+                imagePlaceholder: 'Apple Walnut Salad',
+                chopperBlade: 'Large Dicing Blade (1/2")',
+                ingredients: [
+                    '2 large, crisp apples (like Honeycrisp or Fuji)',
+                    '2 celery stalks',
+                    '1 cup red seedless grapes, halved',
+                    '1/2 cup toasted walnuts, chopped',
+                    '1/2 cup mayonnaise (or Greek yogurt)',
+                    '1 tbsp lemon juice',
+                    '1 tbsp honey',
+                    'Pinch of salt',
+                    'Lettuce leaves for serving (optional)'
+                ],
+                instructions: [
+                    'Use the large dicing blade to chop the apples and celery. Place in a bowl and immediately toss with lemon juice to prevent browning.',
+                    'Add the halved grapes and toasted walnuts.',
+                    'In a small bowl, whisk together the mayonnaise, honey, and salt.',
+                    'Pour the dressing over the apple mixture and stir gently to combine.',
+                    'Serve on its own or over a bed of lettuce. Best served chilled.'
+                ]
+            },
+            {
+                id: 'shakshuka',
+                title: 'Easy Shakshuka',
+                category: 'hot-dish',
+                categoryLabel: 'Hot Dish',
+                description: 'A flavorful dish of eggs poached in a spicy tomato sauce.',
+                imagePlaceholder: 'Shakshuka',
+                chopperBlade: 'Large Dicing Blade (1/2")',
+                ingredients: [
+                    '1 large onion',
+                    '1 red bell pepper',
+                    '1 green bell pepper',
+                    '2 tbsp olive oil',
+                    '4 cloves garlic, minced',
+                    '1 tsp cumin',
+                    '1 tsp smoked paprika',
+                    '1/4 tsp cayenne pepper (optional)',
+                    '1 can (28 oz) crushed tomatoes',
+                    '6 large eggs',
+                    'Salt and pepper to taste',
+                    'Fresh parsley, chopped, for garnish'
+                ],
+                instructions: [
+                    'Use the large dicing blade to chop the onion and bell peppers.',
+                    'Heat olive oil in a large skillet over medium heat. Add the diced onion and peppers and cook until softened (5-7 minutes).',
+                    'Add the garlic, cumin, paprika, and cayenne. Cook for 1 minute until fragrant.',
+                    'Pour in the crushed tomatoes. Season with salt and pepper. Bring to a simmer and let it cook for 10 minutes for the sauce to thicken slightly.',
+                    'Using a spoon, make 6 small wells in the sauce. Gently crack one egg into each well.',
+                    'Cover the skillet, reduce heat to low, and cook for 5-8 minutes, until the egg whites are set but yolks are still runny.',
+                    'Garnish with fresh parsley and serve immediately with crusty bread.'
+                ]
+            }
+        ];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const grid = document.getElementById('recipe-grid');
+            const modalOverlay = document.getElementById('modal-overlay');
+            const modalContent = document.getElementById('modal-content');
+            const modalClose = document.getElementById('modal-close');
+            const modalBody = document.getElementById('modal-body');
+            const filterButtonsContainer = document.getElementById('filter-buttons');
+
+            function renderRecipeCards(filter = 'all') {
+                grid.innerHTML = '';
+                const filteredRecipes = recipesData.filter(recipe => filter === 'all' || recipe.category === filter);
+
+                filteredRecipes.forEach(recipe => {
+                    const card = `
+                        <div class="recipe-card bg-white rounded-xl shadow-lg overflow-hidden cursor-pointer hover:shadow-2xl hover:transform hover:-translate-y-1 transition-all duration-300" data-recipe-id="${recipe.id}" data-category="${recipe.category}">
+                            <div class="h-48 bg-blue-500 flex items-center justify-center text-teal-50 text-lg font-bold">
+                                ${recipe.imagePlaceholder}
+                            </div>
+                            <div class="p-5">
+                                <span class="text-sm text-blue-600 font-semibold bg-blue-100 px-2 py-0.5 rounded-full">${recipe.categoryLabel}</span>
+                                <h3 class="text-xl font-bold mt-2 mb-1 text-zinc-800">${recipe.title}</h3>
+                                <p class="text-sm text-zinc-600">${recipe.description}</p>
+                            </div>
+                        </div>
+                    `;
+                    grid.innerHTML += card;
+                });
+            }
+
+            function openModal(recipeId) {
+                const recipe = recipesData.find(r => r.id === recipeId);
+                if (!recipe) return;
+
+                const ingredientsHtml = recipe.ingredients.map(ing => `<li class="mb-1">${ing}</li>`).join('');
+                const instructionsHtml = recipe.instructions.map(inst => `<li class="mb-3 pl-4 relative before:content-[''] before:absolute before:left-0 before:top-2.5 before:w-1.5 before:h-1.5 before:bg-blue-500 before:rounded-full">${inst}</li>`).join('');
+
+                modalBody.innerHTML = `
+                    <h2 class="text-3xl font-bold text-blue-800 mb-4">${recipe.title}</h2>
+                    <div class="mb-6">
+                        <span class="text-base font-semibold text-zinc-700 bg-amber-100 px-3 py-1 rounded-full">
+                            🪓 Chopper Blade: ${recipe.chopperBlade}
+                        </span>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="md:col-span-1">
+                            <h4 class="text-xl font-semibold text-zinc-700 mb-3 border-b-2 border-amber-200 pb-1">Ingredients</h4>
+                            <ul class="text-zinc-600 list-none space-y-1">
+                                ${ingredientsHtml}
+                            </ul>
+                        </div>
+                        <div class="md:col-span-2">
+                            <h4 class="text-xl font-semibold text-zinc-700 mb-3 border-b-2 border-amber-200 pb-1">Instructions</h4>
+                            <ol class="text-zinc-700 list-none space-y-3">
+                                ${instructionsHtml}
+                            </ol>
+                        </div>
+                    </div>
+                `;
+
+                modalOverlay.classList.remove('hidden');
+                modalContent.classList.remove('hidden');
+                document.body.style.overflow = 'hidden';
+            }
+
+            function closeModal() {
+                modalOverlay.classList.add('hidden');
+                modalContent.classList.add('hidden');
+                document.body.style.overflow = '';
+            }
+
+            filterButtonsContainer.addEventListener('click', (e) => {
+                if (e.target.tagName === 'BUTTON') {
+                    const filter = e.target.dataset.filter;
+                    renderRecipeCards(filter);
+
+                    document.querySelectorAll('#filter-buttons .filter-btn').forEach(btn => {
+                        btn.classList.remove('active', 'bg-blue-600', 'text-white', 'shadow-md');
+                        btn.classList.add('bg-white', 'text-blue-700', 'shadow-sm');
+                    });
+
+                    e.target.classList.add('active', 'bg-blue-600', 'text-white', 'shadow-md');
+                    e.target.classList.remove('bg-white', 'text-blue-700', 'shadow-sm');
+                }
+            });
+
+            grid.addEventListener('click', (e) => {
+                const card = e.target.closest('.recipe-card');
+                if (card) {
+                    openModal(card.dataset.recipeId);
+                }
+            });
+
+            modalClose.addEventListener('click', closeModal);
+            modalOverlay.addEventListener('click', closeModal);
+
+            renderRecipeCards();
+        });
+    </script>
+</body>
+
+</html>
